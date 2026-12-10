@@ -55,9 +55,28 @@ export async function obtenerPerfil(): Promise<Perfil> {
   return leerPerfil(supabase, userId);
 }
 
-/** Perfil y hábitos/tareas diarias del usuario conectado. */
-export async function obtenerJardin(): Promise<{ perfil: Perfil; tareas: Tarea[] }> {
+/** Lo que pasó mientras no completabas nada (lo calcula revisar_salud en Supabase). */
+export interface AvisoSalud {
+  dias_perdidos: number;
+  salud_perdida: number;
+  retrocesos: number;
+}
+
+/** Perfil, hábitos, tareas y metas del usuario conectado. */
+export async function obtenerJardin(): Promise<{
+  perfil: Perfil;
+  tareas: Tarea[];
+  aviso: AvisoSalud | null;
+}> {
   const { supabase, userId } = await sesion();
+
+  // Antes de leer el perfil, cobra la salud de los días sin actividad.
+  const revision = await supabase.rpc("revisar_salud");
+  const aviso =
+    !revision.error && (revision.data as AvisoSalud | null)?.dias_perdidos
+      ? (revision.data as AvisoSalud)
+      : null;
+
   const [perfil, tareas] = await Promise.all([
     leerPerfil(supabase, userId),
     supabase
@@ -66,5 +85,5 @@ export async function obtenerJardin(): Promise<{ perfil: Perfil; tareas: Tarea[]
       .order("creada_en", { ascending: true }),
   ]);
   if (tareas.error) throw new Error(`No se pudieron cargar tus tareas: ${tareas.error.message}`);
-  return { perfil, tareas: tareas.data as Tarea[] };
+  return { perfil, tareas: tareas.data as Tarea[], aviso };
 }

@@ -8,9 +8,16 @@ import FormularioTarea from "@/components/FormularioTarea";
 import Planta from "@/components/Planta";
 import TarjetaTarea from "@/components/TarjetaTarea";
 import { recompensaBase, type Dificultad } from "@/lib/dificultad";
-import { hoyEnSantiago } from "@/lib/fecha";
-import type { Perfil, Tarea, TipoTarea } from "@/lib/perfil";
-import { ETAPA_MAXIMA, UMBRALES_XP, nombreEtapa } from "@/lib/progreso";
+import { diaAnterior, hoyEnSantiago } from "@/lib/fecha";
+import type { AvisoSalud, Perfil, Tarea, TipoTarea } from "@/lib/perfil";
+import {
+  ETAPA_MAXIMA,
+  UMBRALES_XP,
+  bonusRacha,
+  nombreEtapa,
+  rachaAlCompletar,
+  xpConBonus,
+} from "@/lib/progreso";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 
 const COLUMNAS = "id, titulo, tipo, dificultad, ultima_completada, creada_en";
@@ -64,10 +71,12 @@ export default function Jardin({
   perfilInicial,
   tareasIniciales,
   hoyInicial,
+  aviso: avisoInicial,
 }: {
   perfilInicial: Perfil;
   tareasIniciales: Tarea[];
   hoyInicial: string;
+  aviso: AvisoSalud | null;
 }) {
   const [perfil, setPerfil] = useState(perfilInicial);
   const [tareas, setTareas] = useState(tareasIniciales);
@@ -76,6 +85,11 @@ export default function Jardin({
   const [error, setError] = useState<string | null>(null);
   const [celebracion, setCelebracion] = useState<DatosCelebracion | null>(null);
   const cerrarCelebracion = useCallback(() => setCelebracion(null), []);
+  const [aviso, setAviso] = useState(avisoInicial);
+
+  // Bonus que tendrá lo próximo que completes hoy.
+  const rachaHoy = rachaAlCompletar(perfil.racha_dias, perfil.ultima_actividad, hoy, diaAnterior(hoy));
+  const bonusHoy = bonusRacha(rachaHoy);
 
   // Los hábitos y tareas se reinician a medianoche (hora de Chile),
   // aunque la app quede abierta.
@@ -101,7 +115,8 @@ export default function Jardin({
     const antesTareas = tareas;
 
     // Respuesta inmediata; luego se reemplaza por lo que diga Supabase.
-    const xp = perfil.xp_total + r.xp;
+    const xpGanada = xpConBonus(r.xp, bonusHoy);
+    const xp = perfil.xp_total + xpGanada;
     setTareas((ts) => ts.map((t) => (t.id === tarea.id ? { ...t, ultima_completada: hoy } : t)));
     setPerfil((p) => ({
       ...p,
@@ -109,8 +124,12 @@ export default function Jardin({
       coins: p.coins + r.coins,
       salud: Math.min(100, p.salud + 10),
       etapa: Math.max(p.etapa, etapaPorXP(xp)),
+      racha_dias: rachaHoy,
+      ultima_actividad: hoy,
     }));
-    if (tarea.tipo === "meta") setCelebracion({ titulo: tarea.titulo, xp: r.xp, coins: r.coins });
+    if (tarea.tipo === "meta") {
+      setCelebracion({ titulo: tarea.titulo, xp: xpGanada, coins: r.coins });
+    }
 
     const { data, error } = await crearClienteNavegador().rpc("completar_tarea", {
       p_tarea_id: tarea.id,
@@ -170,6 +189,7 @@ export default function Jardin({
       key={t.id}
       tarea={t}
       hecha={hecha(t)}
+      xpAlCompletar={xpConBonus(recompensaBase(t.dificultad, t.tipo).xp, bonusHoy)}
       onCompletar={() => completar(t)}
       onEliminar={() => eliminar(t)}
     />
@@ -190,7 +210,39 @@ export default function Jardin({
         className="my-2 h-auto w-full max-w-[17rem]"
       />
 
-      <Estadisticas perfil={perfil} />
+      <Estadisticas
+        perfil={perfil}
+        rachaHoy={rachaHoy}
+        completadoHoy={perfil.ultima_actividad === hoy}
+      />
+
+      {aviso && (
+        <div
+          role="status"
+          className="mt-4 flex w-full items-start gap-3 rounded-2xl bg-amber-100 px-4 py-3 text-left text-sm text-amber-950 dark:bg-amber-950/60 dark:text-amber-100"
+        >
+          <span className="text-xl" aria-hidden="true">
+            {aviso.retrocesos > 0 ? "🥀" : "😢"}
+          </span>
+          <p className="flex-1">
+            {aviso.dias_perdidos === 1
+              ? "Ayer no completaste nada"
+              : `Pasaste ${aviso.dias_perdidos} días sin completar nada`}
+            : {perfil.nombre_planta} perdió {aviso.salud_perdida} de salud
+            {aviso.retrocesos > 0 &&
+              ` y retrocedió ${aviso.retrocesos === 1 ? "una etapa" : `${aviso.retrocesos} etapas`}`}
+            . Tu racha volvió a 0. ¡Completa algo hoy para que se recupere! 💧
+          </p>
+          <button
+            type="button"
+            onClick={() => setAviso(null)}
+            aria-label="Cerrar aviso"
+            className="-mt-1 -mr-2 rounded-full px-2 py-1 text-lg leading-none opacity-60 hover:opacity-100"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {error && (
         <p

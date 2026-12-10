@@ -35,7 +35,12 @@ function Cargando() {
 }
 
 async function Panel() {
-  const { perfil, tareas } = await obtenerJardin();
+  const { perfil, tareas, aviso } = await obtenerJardin();
   if (!perfil.nombre_planta) redirect("/bienvenida");
-  return <Jardin perfilInicial={perfil} tareasIniciales={tareas} hoyInicial={hoyEnSantiago()} />;
+  return <Jardin
+      perfilInicial={perfil}
+      tareasIniciales={tareas}
+      hoyInicial={hoyEnSantiago()}
+      aviso={aviso}
+    />;
 }

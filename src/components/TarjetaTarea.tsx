@@ -7,10 +7,13 @@ import type { Tarea } from "@/lib/perfil";
 export default function TarjetaTarea({
   tarea,
   hecha,
+  xpAlCompletar,
   onCompletar,
   onEliminar,
 }: {
   tarea: Tarea;
+  /** XP que dará al completarla, con el bonus de racha incluido. */
+  xpAlCompletar: number;
   hecha: boolean;
   onCompletar: () => void;
   onEliminar: () => void;
@@ -63,7 +66,7 @@ export default function TarjetaTarea({
             {d.nombre}
           </span>
           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${d.chip}`}>
-            +{r.xp} XP · +{r.coins} 🪙{esMeta && " (x3)"}
+            +{xpAlCompletar} XP{xpAlCompletar > r.xp && " 🔥"} · +{r.coins} 🪙{esMeta && " (x3)"}
           </span>
         </div>
       </div>
@@ -85,7 +88,7 @@ export default function TarjetaTarea({
           className="recompensa-flota pointer-events-none absolute -top-2 left-12 rounded-full bg-emerald-600 px-3 py-1 text-sm font-bold whitespace-nowrap text-white shadow-lg"
           aria-live="polite"
         >
-          +{r.xp} XP · +{r.coins} 🪙
+          +{xpAlCompletar} XP · +{r.coins} 🪙
         </span>
       )}
     </li>

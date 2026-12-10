@@ -36,3 +36,29 @@ export function progresoXP(xpTotal: number, etapa: number): ProgresoXP {
 export function nombreEtapa(etapa: number): string {
   return ETAPAS[Math.max(1, Math.min(ETAPA_MAXIMA, etapa)) - 1];
 }
+
+/** Cada 7 días de racha dan +10% de XP. */
+export const DIAS_POR_BONUS = 7;
+export const BONUS_POR_TRAMO = 10;
+
+/** Porcentaje extra de XP para una racha dada. */
+export function bonusRacha(racha: number): number {
+  return Math.floor(racha / DIAS_POR_BONUS) * BONUS_POR_TRAMO;
+}
+
+/** Racha que tendrás al completar algo hoy (igual que en Supabase). */
+export function rachaAlCompletar(
+  racha: number,
+  ultimaActividad: string | null,
+  hoy: string,
+  ayer: string,
+): number {
+  if (ultimaActividad === hoy) return Math.max(racha, 1);
+  if (ultimaActividad === ayer) return racha + 1;
+  return 1;
+}
+
+/** XP con el bonus de racha aplicado (mismo redondeo que Supabase). */
+export function xpConBonus(xpBase: number, bonusPct: number): number {
+  return Math.round((xpBase * (100 + bonusPct)) / 100);
+}

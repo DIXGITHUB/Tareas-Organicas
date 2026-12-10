@@ -1,7 +1,22 @@
 import type { Perfil } from "@/lib/perfil";
-import { nombreEtapa, progresoXP } from "@/lib/progreso";
+import { DIAS_POR_BONUS, bonusRacha, nombreEtapa, progresoXP } from "@/lib/progreso";
 
-export default function Estadisticas({ perfil }: { perfil: Perfil }) {
+export default function Estadisticas({
+  perfil,
+  rachaHoy,
+  completadoHoy,
+}: {
+  perfil: Perfil;
+  /** Racha que tendrás al completar algo hoy. */
+  rachaHoy: number;
+  completadoHoy: boolean;
+}) {
+  // Días seguidos ya asegurados y cuántos faltan para el próximo tramo de 7.
+  const asegurados = completadoHoy ? rachaHoy : rachaHoy - 1;
+  const bonus = bonusRacha(asegurados);
+  const meta = (Math.floor(asegurados / DIAS_POR_BONUS) + 1) * DIAS_POR_BONUS;
+  const faltan = meta - asegurados;
+  const proximoBonus = bonusRacha(meta);
   const xp = progresoXP(perfil.xp_total, perfil.etapa);
   const salud = Math.max(0, Math.min(100, perfil.salud));
   const colorSalud = salud < 30 ? "bg-amber-700" : salud < 60 ? "bg-yellow-400" : "bg-green-500";
@@ -34,6 +49,18 @@ export default function Estadisticas({ perfil }: { perfil: Perfil }) {
           </span>
         </div>
       </div>
+      <p className="-mt-1 text-xs opacity-70">
+        {bonus > 0 ? (
+          <>
+            🔥 Bonus de racha: <strong>+{bonus}% XP</strong>.{" "}
+          </>
+        ) : (
+          "🔥 Cada 7 días seguidos ganas +10% de XP. "
+        )}
+        {faltan === 1 && !completadoHoy
+          ? `Hoy alcanzas +${proximoBonus}% si completas algo.`
+          : `Te faltan ${faltan} ${faltan === 1 ? "día" : "días"} seguidos para +${proximoBonus}%.`}
+      </p>
     </section>
   );
 }
