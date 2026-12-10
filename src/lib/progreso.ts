@@ -1,10 +1,11 @@
 import { ETAPAS } from "@/lib/etapas";
 
 /**
- * XP total necesaria para llegar a cada etapa (1 a 10).
- * UMBRALES_XP[0] es la etapa 1 (semilla), UMBRALES_XP[9] la etapa 10.
+ * XP acumulada para llegar a cada etapa (1 a 10).
+ * Cada etapa cuesta más que la anterior: crecer hasta florecer toma semanas.
+ * Debe coincidir con los umbrales de la función completar_tarea en Supabase.
  */
-export const UMBRALES_XP = [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000] as const;
+export const UMBRALES_XP = [0, 30, 80, 160, 280, 450, 700, 1050, 1500, 2100] as const;
 
 export const ETAPA_MAXIMA = UMBRALES_XP.length;
 

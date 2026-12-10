@@ -129,3 +129,50 @@ body {
     transition: none;
   }
 }
+
+/* ---------- Recompensas ---------- */
+
+.recompensa-flota {
+  animation: recompensa-flota 1.5s ease-out forwards;
+}
+
+@keyframes recompensa-flota {
+  0% {
+    transform: translateY(8px) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(0) scale(1.1);
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(-6px) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-44px);
+    opacity: 0;
+  }
+}
+
+.tarea-check {
+  animation: tarea-check 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes tarea-check {
+  from {
+    transform: scale(0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recompensa-flota {
+    animation-duration: 2s;
+    animation-timing-function: steps(1, end);
+  }
+  .tarea-check {
+    animation: none;
+  }
+}
