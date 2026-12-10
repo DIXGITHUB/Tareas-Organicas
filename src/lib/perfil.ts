@@ -14,7 +14,7 @@ export interface Perfil {
   ultima_actividad: string | null;
 }
 
-export type TipoTarea = "habito" | "tarea";
+export type TipoTarea = "habito" | "tarea" | "meta";
 
 export interface Tarea {
   id: string;
@@ -63,7 +63,6 @@ export async function obtenerJardin(): Promise<{ perfil: Perfil; tareas: Tarea[]
     supabase
       .from("tareas")
       .select("id, titulo, tipo, dificultad, ultima_completada, creada_en")
-      .in("tipo", ["habito", "tarea"])
       .order("creada_en", { ascending: true }),
   ]);
   if (tareas.error) throw new Error(`No se pudieron cargar tus tareas: ${tareas.error.message}`);

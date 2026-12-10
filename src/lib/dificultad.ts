@@ -50,3 +50,13 @@ export const DIFICULTADES = {
 export type Dificultad = keyof typeof DIFICULTADES;
 
 export const ORDEN_DIFICULTADES = Object.keys(DIFICULTADES) as Dificultad[];
+
+/** Las metas de largo plazo dan el triple de XP y coins. */
+export const MULTIPLICADOR_META = 3;
+
+/** XP y coins base de una tarea según su tipo y dificultad (sin bonus de racha). */
+export function recompensaBase(dificultad: Dificultad, tipo: string): { xp: number; coins: number } {
+  const d = DIFICULTADES[dificultad] ?? DIFICULTADES.normal;
+  const mult = tipo === "meta" ? MULTIPLICADOR_META : 1;
+  return { xp: d.xp * mult, coins: d.coins * mult };
+}

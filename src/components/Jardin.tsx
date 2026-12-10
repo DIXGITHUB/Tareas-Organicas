@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PostgrestError } from "@supabase/supabase-js";
+import Celebracion, { type DatosCelebracion } from "@/components/Celebracion";
 import Estadisticas from "@/components/Estadisticas";
 import FormularioTarea from "@/components/FormularioTarea";
 import Planta from "@/components/Planta";
 import TarjetaTarea from "@/components/TarjetaTarea";
-import { DIFICULTADES, type Dificultad } from "@/lib/dificultad";
+import { recompensaBase, type Dificultad } from "@/lib/dificultad";
 import { hoyEnSantiago } from "@/lib/fecha";
 import type { Perfil, Tarea, TipoTarea } from "@/lib/perfil";
 import { ETAPA_MAXIMA, UMBRALES_XP, nombreEtapa } from "@/lib/progreso";
@@ -25,6 +26,11 @@ const SECCIONES: { tipo: TipoTarea; titulo: string; vacio: string }[] = [
     titulo: "✅ Tareas de hoy",
     vacio: "Agrega algo que tengas que hacer hoy.",
   },
+  {
+    tipo: "meta",
+    titulo: "🏆 Metas",
+    vacio: "Agrega una meta de largo plazo. Al cumplirla ganas el triple.",
+  },
 ];
 
 function etapaPorXP(xp: number): number {
@@ -34,10 +40,24 @@ function etapaPorXP(xp: number): number {
 function mensajeError(error: PostgrestError | Error): string {
   const m = error.message ?? "";
   if ("code" in error && error.code === "PGRST202") {
-    return "Falta correr el SQL 003_completar_tareas.sql en Supabase.";
+    return "Falta correr el último SQL de supabase/migraciones en Supabase.";
   }
   if (m.includes("Ya la completaste hoy")) return "Ya la completaste hoy.";
+  if (m.includes("Ya cumpliste esta meta")) return "Ya cumpliste esta meta.";
   return "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.";
+}
+
+interface RespuestaCompletar {
+  tipo: TipoTarea;
+  xp_ganada: number;
+  coins_ganadas: number;
+  hoy: string;
+  xp_total: number;
+  etapa: number;
+  salud: number;
+  coins: number;
+  racha_dias: number;
+  ultima_actividad: string;
 }
 
 export default function Jardin({
@@ -54,6 +74,8 @@ export default function Jardin({
   const [hoy, setHoy] = useState(hoyInicial);
   const [formulario, setFormulario] = useState<TipoTarea | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [celebracion, setCelebracion] = useState<DatosCelebracion | null>(null);
+  const cerrarCelebracion = useCallback(() => setCelebracion(null), []);
 
   // Los hábitos y tareas se reinician a medianoche (hora de Chile),
   // aunque la app quede abierta.
@@ -67,25 +89,28 @@ export default function Jardin({
     };
   }, []);
 
-  const hechaHoy = (t: Tarea) => t.ultima_completada === hoy;
+  /** Las metas quedan cumplidas para siempre; hábitos y tareas, solo por hoy. */
+  const hecha = (t: Tarea) =>
+    t.tipo === "meta" ? t.ultima_completada !== null : t.ultima_completada === hoy;
 
   async function completar(tarea: Tarea) {
-    if (hechaHoy(tarea)) return;
+    if (hecha(tarea)) return;
     setError(null);
-    const d = DIFICULTADES[tarea.dificultad];
+    const r = recompensaBase(tarea.dificultad, tarea.tipo);
     const antesPerfil = perfil;
     const antesTareas = tareas;
 
     // Respuesta inmediata; luego se reemplaza por lo que diga Supabase.
-    const xp = perfil.xp_total + d.xp;
+    const xp = perfil.xp_total + r.xp;
     setTareas((ts) => ts.map((t) => (t.id === tarea.id ? { ...t, ultima_completada: hoy } : t)));
     setPerfil((p) => ({
       ...p,
       xp_total: xp,
-      coins: p.coins + d.coins,
+      coins: p.coins + r.coins,
       salud: Math.min(100, p.salud + 10),
       etapa: Math.max(p.etapa, etapaPorXP(xp)),
     }));
+    if (tarea.tipo === "meta") setCelebracion({ titulo: tarea.titulo, xp: r.xp, coins: r.coins });
 
     const { data, error } = await crearClienteNavegador().rpc("completar_tarea", {
       p_tarea_id: tarea.id,
@@ -94,29 +119,22 @@ export default function Jardin({
     if (error) {
       setPerfil(antesPerfil);
       setTareas(antesTareas);
+      setCelebracion(null);
       setError(mensajeError(error));
       return;
     }
 
-    const r = data as {
-      hoy: string;
-      xp_total: number;
-      etapa: number;
-      salud: number;
-      coins: number;
-      racha_dias: number;
-      ultima_actividad: string;
-    };
+    const res = data as RespuestaCompletar;
     setPerfil((p) => ({
       ...p,
-      xp_total: r.xp_total,
-      etapa: r.etapa,
-      salud: r.salud,
-      coins: r.coins,
-      racha_dias: r.racha_dias,
-      ultima_actividad: r.ultima_actividad,
+      xp_total: res.xp_total,
+      etapa: res.etapa,
+      salud: res.salud,
+      coins: res.coins,
+      racha_dias: res.racha_dias,
+      ultima_actividad: res.ultima_actividad,
     }));
-    setTareas((ts) => ts.map((t) => (t.id === tarea.id ? { ...t, ultima_completada: r.hoy } : t)));
+    setTareas((ts) => ts.map((t) => (t.id === tarea.id ? { ...t, ultima_completada: res.hoy } : t)));
   }
 
   async function crear(datos: { titulo: string; tipo: TipoTarea; dificultad: Dificultad }) {
@@ -146,6 +164,16 @@ export default function Jardin({
       setError(mensajeError(error));
     }
   }
+
+  const tarjeta = (t: Tarea) => (
+    <TarjetaTarea
+      key={t.id}
+      tarea={t}
+      hecha={hecha(t)}
+      onCompletar={() => completar(t)}
+      onEliminar={() => eliminar(t)}
+    />
+  );
 
   return (
     <div className="flex flex-col items-center text-center">
@@ -185,14 +213,20 @@ export default function Jardin({
       )}
 
       {SECCIONES.map((s) => {
-        const lista = tareas.filter((t) => t.tipo === s.tipo);
-        const hechas = lista.filter(hechaHoy).length;
+        const todas = tareas.filter((t) => t.tipo === s.tipo);
+        const esMetas = s.tipo === "meta";
+        // Las metas cumplidas pasan a "Logradas" (las de hoy se quedan para verlas).
+        const logradas = esMetas
+          ? todas.filter((t) => t.ultima_completada !== null && t.ultima_completada !== hoy)
+          : [];
+        const lista = todas.filter((t) => !logradas.includes(t));
+        const hechas = lista.filter(hecha).length;
         return (
           <section key={s.tipo} className="mt-8 w-full text-left">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-lg font-bold">
                 {s.titulo}
-                {lista.length > 0 && (
+                {lista.length > 0 && !esMetas && (
                   <span className="ml-2 text-sm font-medium tabular-nums opacity-60">
                     {hechas}/{lista.length}
                   </span>
@@ -208,26 +242,29 @@ export default function Jardin({
             </div>
             {lista.length === 0 ? (
               <p className="rounded-2xl border-2 border-dashed border-emerald-700/20 px-4 py-5 text-center text-sm opacity-70">
-                {s.vacio}
+                {logradas.length > 0 ? "¡Cumpliste todas tus metas! Agrega una nueva." : s.vacio}
               </p>
             ) : (
-              <ul className="space-y-3">
-                {lista.map((t) => (
-                  <TarjetaTarea
-                    key={t.id}
-                    tarea={t}
-                    hecha={hechaHoy(t)}
-                    onCompletar={() => completar(t)}
-                    onEliminar={() => eliminar(t)}
-                  />
-                ))}
-              </ul>
+              <ul className="space-y-3">{lista.map(tarjeta)}</ul>
+            )}
+            {logradas.length > 0 && (
+              <details className="mt-3 rounded-2xl bg-amber-50/70 px-4 py-3 dark:bg-amber-950/30">
+                <summary className="cursor-pointer text-sm font-semibold">
+                  🏅 Metas logradas ({logradas.length})
+                </summary>
+                <ul className="mt-3 space-y-3">{logradas.map(tarjeta)}</ul>
+              </details>
             )}
           </section>
         );
       })}
 
-      <p className="mt-8 text-xs opacity-50">Los hábitos y tareas se reinician cada día a medianoche (hora de Chile).</p>
+      <p className="mt-8 text-xs opacity-50">
+        Los hábitos y tareas se reinician cada día a medianoche (hora de Chile). Las metas se
+        cumplen una sola vez.
+      </p>
+
+      {celebracion && <Celebracion datos={celebracion} onCerrar={cerrarCelebracion} />}
     </div>
   );
 }

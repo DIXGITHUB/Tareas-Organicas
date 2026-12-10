@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DIFICULTADES } from "@/lib/dificultad";
+import { DIFICULTADES, recompensaBase } from "@/lib/dificultad";
 import type { Tarea } from "@/lib/perfil";
 
 export default function TarjetaTarea({
@@ -16,6 +16,8 @@ export default function TarjetaTarea({
   onEliminar: () => void;
 }) {
   const d = DIFICULTADES[tarea.dificultad] ?? DIFICULTADES.normal;
+  const esMeta = tarea.tipo === "meta";
+  const r = recompensaBase(tarea.dificultad, tarea.tipo);
   // Cada vez que se completa, cambia la key y la animación "+XP" vuelve a correr.
   const [recompensa, setRecompensa] = useState(0);
 
@@ -37,7 +39,11 @@ export default function TarjetaTarea({
         type="button"
         onClick={completar}
         disabled={hecha}
-        aria-label={hecha ? `${tarea.titulo}: hecha hoy` : `Marcar "${tarea.titulo}" como hecha`}
+        aria-label={
+          hecha
+            ? `${tarea.titulo}: ${esMeta ? "meta cumplida" : "hecha hoy"}`
+            : `Marcar "${tarea.titulo}" como ${esMeta ? "cumplida" : "hecha"}`
+        }
         className={`grid size-9 shrink-0 place-items-center rounded-full border-2 transition active:scale-90 ${
           hecha ? `${d.check} tarea-check text-white` : "border-current/30 bg-white/80 dark:bg-black/20"
         }`}
@@ -51,9 +57,15 @@ export default function TarjetaTarea({
 
       <div className="min-w-0 flex-1 text-left">
         <p className={`truncate text-base font-medium ${hecha ? "line-through" : ""}`}>{tarea.titulo}</p>
-        <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${d.chip}`}>
-          {d.nombre} · +{d.xp} XP · +{d.coins} 🪙
-        </span>
+        <div className="mt-1 flex flex-wrap gap-1">
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${d.chip}`}>
+            {esMeta && "🏆 "}
+            {d.nombre}
+          </span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${d.chip}`}>
+            +{r.xp} XP · +{r.coins} 🪙{esMeta && " (x3)"}
+          </span>
+        </div>
       </div>
 
       <button
@@ -73,7 +85,7 @@ export default function TarjetaTarea({
           className="recompensa-flota pointer-events-none absolute -top-2 left-12 rounded-full bg-emerald-600 px-3 py-1 text-sm font-bold whitespace-nowrap text-white shadow-lg"
           aria-live="polite"
         >
-          +{d.xp} XP · +{d.coins} 🪙
+          +{r.xp} XP · +{r.coins} 🪙
         </span>
       )}
     </li>

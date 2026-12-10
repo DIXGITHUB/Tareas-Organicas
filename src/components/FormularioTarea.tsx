@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { DIFICULTADES, ORDEN_DIFICULTADES, type Dificultad } from "@/lib/dificultad";
+import { DIFICULTADES, ORDEN_DIFICULTADES, recompensaBase, type Dificultad } from "@/lib/dificultad";
 import type { TipoTarea } from "@/lib/perfil";
 import { ui } from "@/lib/ui";
 
@@ -34,11 +34,12 @@ export default function FormularioTarea({
       onSubmit={enviar}
       className="w-full space-y-4 rounded-3xl bg-white/80 p-4 text-left shadow-sm dark:bg-emerald-950/70"
     >
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-emerald-100 p-1 dark:bg-emerald-900">
+      <div className="grid grid-cols-3 gap-1 rounded-full bg-emerald-100 p-1 dark:bg-emerald-900">
         {(
           [
-            ["habito", "🔁 Hábito diario"],
-            ["tarea", "✅ Tarea de hoy"],
+            ["habito", "🔁 Hábito"],
+            ["tarea", "✅ Tarea"],
+            ["meta", "🏆 Meta"],
           ] as const
         ).map(([valor, texto]) => (
           <button
@@ -59,7 +60,13 @@ export default function FormularioTarea({
 
       <div>
         <label htmlFor="titulo-tarea" className={ui.etiqueta}>
-          {tipo === "habito" ? "¿Qué hábito quieres cultivar?" : "¿Qué tienes que hacer hoy?"}
+          {
+            {
+              habito: "¿Qué hábito quieres cultivar cada día?",
+              tarea: "¿Qué tienes que hacer hoy?",
+              meta: "¿Qué meta quieres lograr?",
+            }[tipo]
+          }
         </label>
         <input
           id="titulo-tarea"
@@ -71,15 +78,27 @@ export default function FormularioTarea({
           value={titulo}
           onChange={(e) => setTitulo(e.target.value)}
           className={ui.campo}
-          placeholder={tipo === "habito" ? "Ej.: Tomar 2 litros de agua" : "Ej.: Pagar la cuenta de la luz"}
+          placeholder={
+            {
+              habito: "Ej.: Tomar 2 litros de agua",
+              tarea: "Ej.: Pagar la cuenta de la luz",
+              meta: "Ej.: Correr 10 km",
+            }[tipo]
+          }
         />
       </div>
 
       <fieldset>
         <legend className={ui.etiqueta}>Dificultad</legend>
+        {tipo === "meta" && (
+          <p className="-mt-0.5 mb-2 text-xs opacity-70">
+            Las metas se cumplen una sola vez y dan el triple de XP y coins. 🏆
+          </p>
+        )}
         <div className="grid grid-cols-1 gap-2">
           {ORDEN_DIFICULTADES.map((clave) => {
             const d = DIFICULTADES[clave];
+            const r = recompensaBase(clave, tipo);
             const elegida = dificultad === clave;
             return (
               <button
@@ -96,7 +115,7 @@ export default function FormularioTarea({
                   {d.nombre}
                 </span>
                 <span className="font-medium tabular-nums opacity-80">
-                  +{d.xp} XP · +{d.coins} 🪙
+                  +{r.xp} XP · +{r.coins} 🪙
                 </span>
               </button>
             );
