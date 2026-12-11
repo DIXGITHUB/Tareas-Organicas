@@ -9,9 +9,20 @@ const SOLO_INVITADOS = ["/"];
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) {
+    // Sin esto el sitio entero daría error 500. Así al menos carga y avisa.
+    console.error(
+      "Faltan NEXT_PUBLIC_SUPABASE_URL y/o NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY " +
+        "(en Vercel: Settings → Environment Variables, y luego Redeploy).",
+    );
+    return response;
+  }
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    url,
+    key,
     {
       cookies: {
         getAll() {
@@ -30,8 +41,13 @@ export async function proxy(request: NextRequest) {
   );
 
   // Refresca la sesión si hace falta. No poner código entre createServerClient y esto.
-  const { data } = await supabase.auth.getClaims();
-  const conectado = Boolean(data?.claims.sub);
+  let conectado = false;
+  try {
+    const { data } = await supabase.auth.getClaims();
+    conectado = Boolean(data?.claims.sub);
+  } catch (error) {
+    console.error("No se pudo revisar la sesión con Supabase:", error);
+  }
 
   const ruta = request.nextUrl.pathname;
   const destino = !conectado && PRIVADAS.some((p) => ruta.startsWith(p))

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { crearClienteNavegador } from "@/lib/supabase/client";
+import { FALTAN_VARIABLES, crearClienteNavegador } from "@/lib/supabase/client";
 import { ui } from "@/lib/ui";
 
 /**
@@ -17,7 +17,15 @@ export default function BotonEmpezar() {
   async function empezar() {
     setError(null);
     setCargando(true);
-    const { error } = await crearClienteNavegador().auth.signInAnonymously();
+    let supabase;
+    try {
+      supabase = crearClienteNavegador();
+    } catch {
+      setCargando(false);
+      setError(FALTAN_VARIABLES);
+      return;
+    }
+    const { error } = await supabase.auth.signInAnonymously();
     if (error) {
       setCargando(false);
       setError(
