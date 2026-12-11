@@ -1,10 +1,12 @@
 import Link from "next/link";
+import AvisoConfig from "@/components/AvisoConfig";
 import Planta from "@/components/Planta";
 import { ui } from "@/lib/ui";
 
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+      <AvisoConfig />
       <h1 className="text-4xl font-bold tracking-tight text-emerald-800 dark:text-emerald-300">
         Tareas Orgánicas 🌱
       </h1>

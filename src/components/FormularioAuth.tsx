@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { FALTAN_VARIABLES, crearClienteNavegador } from "@/lib/supabase/client";
+import { crearClienteNavegador } from "@/lib/supabase/client";
 import { ui } from "@/lib/ui";
 
 type Modo = "entrar" | "registro";
@@ -43,8 +43,8 @@ export default function FormularioAuth({ modo }: { modo: Modo }) {
     let supabase;
     try {
       supabase = crearClienteNavegador();
-    } catch {
-      return setError(FALTAN_VARIABLES);
+    } catch (e) {
+      return setError(e instanceof Error ? e.message : "Falta configurar Supabase.");
     }
     setCargando(true);
 
