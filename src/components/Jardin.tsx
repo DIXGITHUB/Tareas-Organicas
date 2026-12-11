@@ -19,6 +19,7 @@ import {
   xpConBonus,
 } from "@/lib/progreso";
 import { crearClienteNavegador } from "@/lib/supabase/client";
+import { equipoDePerfil } from "@/lib/tienda";
 
 const COLUMNAS = "id, titulo, tipo, dificultad, ultima_completada, creada_en";
 
@@ -207,6 +208,7 @@ export default function Jardin({
       <Planta
         etapa={perfil.etapa - 1}
         salud={perfil.salud}
+        equipo={equipoDePerfil(perfil)}
         className="my-2 h-auto w-full max-w-[17rem]"
       />
 

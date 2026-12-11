@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import type { Dificultad } from "@/lib/dificultad";
+import type { Articulo } from "@/lib/tienda";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 export interface Perfil {
@@ -12,6 +13,10 @@ export interface Perfil {
   coins: number;
   racha_dias: number;
   ultima_actividad: string | null;
+  // Tienda (existen después de correr el SQL 006).
+  maceta_equipada?: string | null;
+  cosmetico_equipado?: string | null;
+  companero_equipado?: string | null;
 }
 
 export type TipoTarea = "habito" | "tarea" | "meta";
@@ -39,7 +44,8 @@ async function leerPerfil(
 ): Promise<Perfil> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, nombre_planta, xp_total, etapa, salud, coins, racha_dias, ultima_actividad")
+    // "*" para no fallar si aún no se corrió algún SQL con columnas nuevas.
+    .select("*")
     .eq("id", userId)
     .single();
 
@@ -86,4 +92,28 @@ export async function obtenerJardin(): Promise<{
   ]);
   if (tareas.error) throw new Error(`No se pudieron cargar tus tareas: ${tareas.error.message}`);
   return { perfil, tareas: tareas.data as Tarea[], aviso };
+}
+
+/** Perfil, catálogo de la tienda y lo que ya compró el usuario. */
+export async function obtenerTienda(): Promise<{
+  perfil: Perfil;
+  articulos: Articulo[];
+  comprados: string[];
+  error: string | null;
+}> {
+  const { supabase, userId } = await sesion();
+  const [perfil, articulos, inventario] = await Promise.all([
+    leerPerfil(supabase, userId),
+    supabase.from("articulos").select("id, categoria, nombre, precio, orden").order("orden"),
+    supabase.from("inventario").select("articulo_id"),
+  ]);
+  const error = articulos.error ?? inventario.error;
+  return {
+    perfil,
+    articulos: (articulos.data ?? []) as Articulo[],
+    comprados: (inventario.data ?? []).map((i) => i.articulo_id as string),
+    error: error
+      ? "La tienda aún no está lista: falta correr el SQL 006_tienda.sql en Supabase."
+      : null,
+  };
 }

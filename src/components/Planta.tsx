@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { Abeja, Cosmetico, Gato, Maceta, Mariposa } from "@/components/Accesorios";
 import { ETAPAS } from "@/lib/etapas";
 
 
@@ -476,6 +477,20 @@ function Arbol({ ctx }: { ctx: Ctx }) {
 
 const ALTURA = [6, 16, 30, 50, 76, 100, 128, 142, 158, 200];
 
+/** Dónde va el cosmético en cada etapa: [x, y, escala] (coordenadas de la planta). */
+const ANCLA_COSMETICO: [number, number, number][] = [
+  [0, -8, 0.4],
+  [9, -15, 0.4],
+  [0, -28, 0.5],
+  [0, -50, 0.6],
+  [0, -76, 0.7],
+  [0, -102, 0.8],
+  [0, -128, 0.9],
+  [0, -142, 0.95],
+  [0, -158, 1],
+  [0, -184, 1.1],
+];
+
 function contenidoEtapa(etapa: number, ctx: Ctx): ReactNode {
   switch (etapa) {
     case 0:
@@ -502,20 +517,6 @@ function contenidoEtapa(etapa: number, ctx: Ctx): ReactNode {
 }
 
 /* ---------- Decoración: maceta, hojas caídas, chispas, pétalos ---------- */
-
-function Maceta({ ctx }: { ctx: Ctx }) {
-  return (
-    <g>
-      <path d="M72 218L168 218L157 254L83 254Z" fill="#c2693a" />
-      <path d="M72 218L168 218L166 226L74 226Z" fill="#a9552c" />
-      <rect x={64} y={203} width={112} height={16} rx={4} fill="#d97a45" />
-      <ellipse className={T} cx={120} cy={208} rx={50} ry={5.5} style={{ fill: ctx.p.tierra }} />
-      {ctx.estado === "marchita" && (
-        <path d="M95 207l6 2l5 -2M128 206l5 3l6 -1" stroke="#6e5238" strokeWidth={0.8} fill="none" />
-      )}
-    </g>
-  );
-}
 
 function HojasCaidas({ ctx }: { ctx: Ctx }) {
   if (ctx.estado === "sana") return null;
@@ -602,9 +603,15 @@ export interface PlantaProps {
   /** Salud de 0 a 100. Bajo 60 se debilita; bajo 30 se marchita. */
   salud: number;
   className?: string;
+  /** Lo equipado desde la tienda (ids de artículos). */
+  equipo?: {
+    maceta?: string | null;
+    cosmetico?: string | null;
+    companero?: string | null;
+  };
 }
 
-export default function Planta({ etapa, salud, className }: PlantaProps) {
+export default function Planta({ etapa, salud, className, equipo }: PlantaProps) {
   const e = Math.max(0, Math.min(ETAPAS.length - 1, Math.round(etapa)));
   const s = Math.max(0, Math.min(100, salud));
   const estado = estadoDeSalud(s);
@@ -624,18 +631,44 @@ export default function Planta({ etapa, salud, className }: PlantaProps) {
 
   return (
     <svg viewBox="0 0 240 260" role="img" aria-label={etiqueta} className={className}>
-      <Maceta ctx={ctx} />
+      <Maceta tipo={equipo?.maceta} tierra={ctx.p.tierra} seca={estado === "marchita"} />
       <g transform="translate(120 208)">
         <g className={T} style={{ transform: `rotate(${INCLINACION[estado]}deg)` }}>
           <g className={estado === "sana" && e >= 2 ? "planta-mece" : undefined}>
             <g key={e} className={subio ? "planta-crece" : "planta-aparece"}>
               {contenidoEtapa(e, ctx)}
               {estado === "sana" && e >= 8 && <PetalosCayendo ctx={ctx} />}
+              {equipo?.cosmetico && (
+                <g
+                  transform={`translate(${ANCLA_COSMETICO[e][0]} ${ANCLA_COSMETICO[e][1]}) scale(${ANCLA_COSMETICO[e][2]})`}
+                >
+                  <Cosmetico tipo={equipo.cosmetico} />
+                </g>
+              )}
             </g>
           </g>
         </g>
         {subio && <Chispas key={e} y={-ALTURA[e] * 0.6} />}
+        {equipo?.companero === "abeja" && (
+          <g transform={`translate(56 ${-Math.max(46, ALTURA[e] * 0.62)})`}>
+            <g className="vuelo-abeja">
+              <Abeja />
+            </g>
+          </g>
+        )}
+        {equipo?.companero === "mariposa" && (
+          <g transform={`translate(-58 ${-Math.max(56, ALTURA[e] * 0.78)})`}>
+            <g className="vuelo-mariposa">
+              <Mariposa />
+            </g>
+          </g>
+        )}
       </g>
+      {equipo?.companero === "gato" && (
+        <g transform="translate(210 254)">
+          <Gato />
+        </g>
+      )}
       {e >= 3 && <HojasCaidas ctx={ctx} />}
     </svg>
   );

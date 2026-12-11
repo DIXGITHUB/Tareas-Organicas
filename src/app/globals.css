@@ -240,3 +240,94 @@ body {
     display: none;
   }
 }
+
+/* ---------- Accesorios de la tienda ---------- */
+
+.aleteo {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: aleteo 0.14s ease-in-out infinite alternate;
+}
+
+@keyframes aleteo {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+.aleteo-mariposa {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aleteo-mariposa 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes aleteo-mariposa {
+  to {
+    transform: scaleX(0.3);
+  }
+}
+
+.vuelo-abeja {
+  animation: vuelo-abeja 4s ease-in-out infinite;
+}
+
+@keyframes vuelo-abeja {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-10px, -8px);
+  }
+  50% {
+    transform: translate(4px, -14px);
+  }
+  75% {
+    transform: translate(8px, -4px);
+  }
+}
+
+.vuelo-mariposa {
+  animation: vuelo-mariposa 6s ease-in-out infinite;
+}
+
+@keyframes vuelo-mariposa {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  33% {
+    transform: translate(8px, -10px) rotate(6deg);
+  }
+  66% {
+    transform: translate(-6px, -5px) rotate(-2deg);
+  }
+}
+
+.destello {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: destello 2.2s ease-in-out infinite;
+}
+
+@keyframes destello {
+  0%,
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aleteo,
+  .aleteo-mariposa,
+  .vuelo-abeja,
+  .vuelo-mariposa,
+  .destello {
+    animation: none;
+  }
+}

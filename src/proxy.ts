@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /** Rutas que piden haber iniciado sesión. */
-const PRIVADAS = ["/mi-planta", "/bienvenida"];
+const PRIVADAS = ["/mi-planta", "/bienvenida", "/tienda"];
 /** Rutas que no tienen sentido si ya iniciaste sesión. */
 const SOLO_INVITADOS = ["/", "/entrar", "/registro"];
 
