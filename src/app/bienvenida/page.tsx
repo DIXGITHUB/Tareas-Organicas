@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import FormularioNombre from "@/components/FormularioNombre";
-import PantallaAuth from "@/components/PantallaAuth";
+import PantallaCentrada from "@/components/PantallaCentrada";
 import Planta from "@/components/Planta";
 import { obtenerPerfil } from "@/lib/perfil";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Ponle nombre a tu planta · Tareas O
 
 export default function Bienvenida() {
   return (
-    <PantallaAuth
+    <PantallaCentrada
       titulo="Ponle nombre a tu planta 🌱"
       subtitulo="Crecerá cada vez que cumplas tus tareas y hábitos."
     >
@@ -18,7 +18,7 @@ export default function Bienvenida() {
       <Suspense fallback={<p className="opacity-60">Cargando…</p>}>
         <Formulario />
       </Suspense>
-    </PantallaAuth>
+    </PantallaCentrada>
   );
 }
 

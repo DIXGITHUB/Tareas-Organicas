@@ -5,6 +5,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import Celebracion, { type DatosCelebracion } from "@/components/Celebracion";
 import Estadisticas from "@/components/Estadisticas";
 import FormularioTarea from "@/components/FormularioTarea";
+import NombrePlanta from "@/components/NombrePlanta";
 import Planta from "@/components/Planta";
 import TarjetaTarea from "@/components/TarjetaTarea";
 import { recompensaBase, type Dificultad } from "@/lib/dificultad";
@@ -198,9 +199,11 @@ export default function Jardin({
 
   return (
     <div className="flex flex-col items-center text-center">
-      <h1 className="mt-4 text-3xl font-bold tracking-tight text-emerald-800 dark:text-emerald-300">
-        {perfil.nombre_planta}
-      </h1>
+      <NombrePlanta
+        userId={perfil.id}
+        nombre={perfil.nombre_planta ?? ""}
+        onCambio={(nuevo) => setPerfil((p) => ({ ...p, nombre_planta: nuevo }))}
+      />
       <p className="mt-1 text-sm font-medium opacity-70">
         {nombreEtapa(perfil.etapa)} · Etapa {perfil.etapa} de {ETAPA_MAXIMA}
       </p>

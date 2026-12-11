@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Marco común de las pantallas de entrar, registrarse y nombrar la planta. */
-export default function PantallaAuth({
+/** Marco de pantallas centradas, como la de nombrar la planta. */
+export default function PantallaCentrada({
   titulo,
   subtitulo,
   children,

@@ -1,10 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Rutas que piden haber iniciado sesión. */
+/** Rutas que piden tener una planta (sesión anónima). */
 const PRIVADAS = ["/mi-planta", "/bienvenida", "/tienda"];
-/** Rutas que no tienen sentido si ya iniciaste sesión. */
-const SOLO_INVITADOS = ["/", "/entrar", "/registro"];
+/** Si ya tienes planta, la portada te lleva directo a ella. */
+const SOLO_INVITADOS = ["/"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -35,7 +35,7 @@ export async function proxy(request: NextRequest) {
 
   const ruta = request.nextUrl.pathname;
   const destino = !conectado && PRIVADAS.some((p) => ruta.startsWith(p))
-    ? "/entrar"
+    ? "/"
     : conectado && SOLO_INVITADOS.includes(ruta)
       ? "/mi-planta"
       : null;

@@ -34,7 +34,7 @@ async function sesion() {
   const supabase = await crearClienteServidor();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;
-  if (!userId) redirect("/entrar");
+  if (!userId) redirect("/");
   return { supabase, userId };
 }
 
@@ -55,7 +55,7 @@ async function leerPerfil(
   return data as Perfil;
 }
 
-/** Perfil del usuario conectado. Si no hay sesión, manda a /entrar. */
+/** Perfil del usuario. Si aún no tiene planta, manda a la portada. */
 export async function obtenerPerfil(): Promise<Perfil> {
   const { supabase, userId } = await sesion();
   return leerPerfil(supabase, userId);

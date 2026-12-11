@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import BotonSalir from "@/components/BotonSalir";
 import Jardin from "@/components/Jardin";
 import { hoyEnSantiago } from "@/lib/fecha";
 import { obtenerJardin } from "@/lib/perfil";
@@ -16,15 +15,12 @@ export default function MiPlanta() {
         <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
           Tareas Orgánicas 🌱
         </span>
-        <div className="flex items-center gap-1">
-          <Link
-            href="/tienda"
-            className="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-semibold text-amber-900 transition active:scale-95 dark:bg-amber-900/60 dark:text-amber-100"
-          >
-            🛒 Tienda
-          </Link>
-          <BotonSalir />
-        </div>
+        <Link
+          href="/tienda"
+          className="rounded-full bg-amber-100 px-3 py-1.5 text-sm font-semibold text-amber-900 transition active:scale-95 dark:bg-amber-900/60 dark:text-amber-100"
+        >
+          🛒 Tienda
+        </Link>
       </header>
       <Suspense fallback={<Cargando />}>
         <Panel />

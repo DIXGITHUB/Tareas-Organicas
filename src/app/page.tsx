@@ -1,6 +1,5 @@
-import Link from "next/link";
+import BotonEmpezar from "@/components/BotonEmpezar";
 import Planta from "@/components/Planta";
-import { ui } from "@/lib/ui";
 
 export default function Home() {
   return (
@@ -12,14 +11,7 @@ export default function Home() {
         Cumple tus tareas y hábitos, y mira crecer tu planta.
       </p>
       <Planta etapa={8} salud={100} className="my-6 h-auto w-full max-w-[16rem]" />
-      <div className="w-full space-y-3">
-        <Link href="/registro" className={`${ui.botonPrincipal} block`}>
-          Crear cuenta
-        </Link>
-        <Link href="/entrar" className={`${ui.botonSecundario} block`}>
-          Ya tengo cuenta
-        </Link>
-      </div>
+      <BotonEmpezar />
     </main>
   );
 }
